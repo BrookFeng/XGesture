@@ -1,0 +1,99 @@
+package com.slideindex.app.overlay
+
+import android.graphics.RectF
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [31])
+class TaskSwitcherCursorTest {
+
+    private val panel = RectF(100f, 200f, 400f, 600f)
+
+    @Test
+    fun resolve_movesCursorByScaledFingerDelta() {
+        val point = resolveTaskSwitcherCursorPoint(
+            anchorX = 200f,
+            anchorY = 300f,
+            fingerDeltaX = 10f,
+            fingerDeltaY = -15f,
+            scale = 2f,
+            panelRect = panel,
+        )
+        assertEquals(220f, point.x, 0.01f)
+        assertEquals(270f, point.y, 0.01f)
+    }
+
+    @Test
+    fun resolve_scaleOneTracksFingerOneToOne() {
+        val point = resolveTaskSwitcherCursorPoint(
+            anchorX = 250f,
+            anchorY = 400f,
+            fingerDeltaX = 30f,
+            fingerDeltaY = 20f,
+            scale = 1f,
+            panelRect = panel,
+        )
+        assertEquals(280f, point.x, 0.01f)
+        assertEquals(420f, point.y, 0.01f)
+    }
+
+    @Test
+    fun resolve_clampsCursorInsidePanel() {
+        val rightBottom = resolveTaskSwitcherCursorPoint(
+            anchorX = 200f,
+            anchorY = 300f,
+            fingerDeltaX = 500f,
+            fingerDeltaY = 500f,
+            scale = 3f,
+            panelRect = panel,
+        )
+        assertEquals(panel.right, rightBottom.x, 0.01f)
+        assertEquals(panel.bottom, rightBottom.y, 0.01f)
+
+        val leftTop = resolveTaskSwitcherCursorPoint(
+            anchorX = 200f,
+            anchorY = 300f,
+            fingerDeltaX = -500f,
+            fingerDeltaY = -500f,
+            scale = 3f,
+            panelRect = panel,
+        )
+        assertEquals(panel.left, leftTop.x, 0.01f)
+        assertEquals(panel.top, leftTop.y, 0.01f)
+    }
+
+    @Test
+    fun resolve_clampsCursorWithInset() {
+        val point = resolveTaskSwitcherCursorPoint(
+            anchorX = 200f,
+            anchorY = 300f,
+            fingerDeltaX = 500f,
+            fingerDeltaY = 500f,
+            scale = 2f,
+            panelRect = panel,
+            inset = 14f,
+        )
+        assertEquals(panel.right - 14f, point.x, 0.01f)
+        assertEquals(panel.bottom - 14f, point.y, 0.01f)
+    }
+
+    @Test
+    fun resolve_fallsBackToPanelCenterWhenInsetCollapsesArea() {
+        val tiny = RectF(100f, 200f, 110f, 205f)
+        val point = resolveTaskSwitcherCursorPoint(
+            anchorX = 105f,
+            anchorY = 202f,
+            fingerDeltaX = 100f,
+            fingerDeltaY = 100f,
+            scale = 2f,
+            panelRect = tiny,
+            inset = 14f,
+        )
+        assertEquals(tiny.centerX(), point.x, 0.01f)
+        assertEquals(tiny.centerY(), point.y, 0.01f)
+    }
+}

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -55,6 +56,7 @@ import com.slideindex.app.settings.AppCarouselSwitcherSettings
 import com.slideindex.app.settings.CircleToSearchSettings
 import com.slideindex.app.settings.PreviousAppMode
 import com.slideindex.app.settings.TaskSwitcherCloseMode
+import com.slideindex.app.settings.TaskSwitcherSettingsLimits
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
 import com.slideindex.app.ui.miuix.MiuixDialogAction
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
@@ -72,6 +74,7 @@ import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import com.slideindex.app.util.InputMethodActionPrefs
 import com.slideindex.app.util.InputMethodCatalog
+import java.util.Locale
 import kotlin.math.round
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Icon
@@ -99,6 +102,14 @@ fun ActionDetailScreen(
     onTaskSwitcherWidthChange: ((Int) -> Unit)? = null,
     taskSwitcherCloseMode: TaskSwitcherCloseMode? = null,
     onTaskSwitcherCloseModeChange: ((TaskSwitcherCloseMode) -> Unit)? = null,
+    taskSwitcherOffsetXDp: Int = TaskSwitcherSettingsLimits.DEFAULT_OFFSET_DP,
+    onTaskSwitcherOffsetXDpChange: ((Int) -> Unit)? = null,
+    taskSwitcherOffsetYDp: Int = TaskSwitcherSettingsLimits.DEFAULT_OFFSET_DP,
+    onTaskSwitcherOffsetYDpChange: ((Int) -> Unit)? = null,
+    taskSwitcherCursorEnabled: Boolean = false,
+    onTaskSwitcherCursorEnabledChange: ((Boolean) -> Unit)? = null,
+    taskSwitcherCursorScale: Float = TaskSwitcherSettingsLimits.DEFAULT_CURSOR_SCALE,
+    onTaskSwitcherCursorScaleChange: ((Float) -> Unit)? = null,
     previousAppMode: PreviousAppMode? = null,
     onPreviousAppModeChange: ((PreviousAppMode) -> Unit)? = null,
     screenshotTrimStatusBar: Boolean = false,
@@ -216,6 +227,10 @@ fun ActionDetailScreen(
         mutableStateOf(InputMethodActionPrefs.readCycleExcluded(context))
     }
     val taskWidth = taskSwitcherWidthDp ?: 226
+    // 位置设置页内预览：拖滑条时浮在页面上层，实时显示面板偏移；点面板外空白收起。
+    var taskSwitcherPreviewVisible by remember { mutableStateOf(false) }
+    var taskSwitcherPreviewOffsetX by remember { mutableIntStateOf(taskSwitcherOffsetXDp) }
+    var taskSwitcherPreviewOffsetY by remember { mutableIntStateOf(taskSwitcherOffsetYDp) }
 
     val keyCode = keyCodeText.toIntOrNull()
     val builtAction: GestureAction? = when (entry.testKind) {
@@ -297,10 +312,11 @@ fun ActionDetailScreen(
         emptyList()
     }
 
-    SettingsLazyScreenScaffold(
-        title = label,
-        onBack = onBack,
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        SettingsLazyScreenScaffold(
+            title = label,
+            onBack = onBack,
+        ) {
         settingsLazySmallTitle(
             key = "action-detail-basic",
             title = infoTitle,
@@ -919,6 +935,102 @@ fun ActionDetailScreen(
                                 )
                             },
                         )
+                        add(
+                            settingsCardScopeItem("task-switcher-offset-x") {
+                                SettingsSliderRow(
+                                    title = stringResource(R.string.task_switcher_offset_x_title),
+                                    value = taskSwitcherOffsetXDp.toFloat(),
+                                    valueRange = TaskSwitcherSettingsLimits.MIN_OFFSET_DP.toFloat()..
+                                        TaskSwitcherSettingsLimits.MAX_OFFSET_DP.toFloat(),
+                                    steps = TaskSwitcherSettingsLimits.MAX_OFFSET_DP -
+                                        TaskSwitcherSettingsLimits.MIN_OFFSET_DP - 1,
+                                    enabled = onTaskSwitcherOffsetXDpChange != null,
+                                    label = taskSwitcherOffsetDpLabel(taskSwitcherOffsetXDp.toFloat()),
+                                    formatLabel = ::taskSwitcherOffsetDpLabel,
+                                    commitOnFinish = true,
+                                    triggersLayoutPreview = true,
+                                    onLayoutPreviewStart = {
+                                        taskSwitcherPreviewOffsetX = taskSwitcherOffsetXDp
+                                        taskSwitcherPreviewOffsetY = taskSwitcherOffsetYDp
+                                        taskSwitcherPreviewVisible = true
+                                    },
+                                    onLayoutPreviewValueChange = { value ->
+                                        taskSwitcherPreviewOffsetX = TaskSwitcherSettingsLimits
+                                            .coerceOffsetDp(value.roundToInt())
+                                    },
+                                    onValueChange = { value ->
+                                        val offset = TaskSwitcherSettingsLimits
+                                            .coerceOffsetDp(value.roundToInt())
+                                        taskSwitcherPreviewOffsetX = offset
+                                        onTaskSwitcherOffsetXDpChange?.invoke(offset)
+                                    },
+                                )
+                            },
+                        )
+                        add(
+                            settingsCardScopeItem("task-switcher-offset-y") {
+                                SettingsSliderRow(
+                                    title = stringResource(R.string.task_switcher_offset_y_title),
+                                    value = taskSwitcherOffsetYDp.toFloat(),
+                                    valueRange = TaskSwitcherSettingsLimits.MIN_OFFSET_DP.toFloat()..
+                                        TaskSwitcherSettingsLimits.MAX_OFFSET_DP.toFloat(),
+                                    steps = TaskSwitcherSettingsLimits.MAX_OFFSET_DP -
+                                        TaskSwitcherSettingsLimits.MIN_OFFSET_DP - 1,
+                                    enabled = onTaskSwitcherOffsetYDpChange != null,
+                                    label = taskSwitcherOffsetDpLabel(taskSwitcherOffsetYDp.toFloat()),
+                                    formatLabel = ::taskSwitcherOffsetDpLabel,
+                                    commitOnFinish = true,
+                                    triggersLayoutPreview = true,
+                                    onLayoutPreviewStart = {
+                                        taskSwitcherPreviewOffsetX = taskSwitcherOffsetXDp
+                                        taskSwitcherPreviewOffsetY = taskSwitcherOffsetYDp
+                                        taskSwitcherPreviewVisible = true
+                                    },
+                                    onLayoutPreviewValueChange = { value ->
+                                        taskSwitcherPreviewOffsetY = TaskSwitcherSettingsLimits
+                                            .coerceOffsetDp(value.roundToInt())
+                                    },
+                                    onValueChange = { value ->
+                                        val offset = TaskSwitcherSettingsLimits
+                                            .coerceOffsetDp(value.roundToInt())
+                                        taskSwitcherPreviewOffsetY = offset
+                                        onTaskSwitcherOffsetYDpChange?.invoke(offset)
+                                    },
+                                )
+                            },
+                        )
+                        add(
+                            settingsCardScopeItem("task-switcher-cursor") {
+                                SettingSwitchRow(
+                                    title = stringResource(R.string.task_switcher_cursor_title),
+                                    subtitle = stringResource(R.string.task_switcher_cursor_desc),
+                                    checked = taskSwitcherCursorEnabled,
+                                    enabled = onTaskSwitcherCursorEnabledChange != null,
+                                    onCheckedChange = { onTaskSwitcherCursorEnabledChange?.invoke(it) },
+                                )
+                            },
+                        )
+                        add(
+                            settingsCardScopeItem("task-switcher-cursor-scale") {
+                                SettingsSliderRow(
+                                    title = stringResource(R.string.task_switcher_cursor_scale_title),
+                                    value = taskSwitcherCursorScale,
+                                    valueRange = TaskSwitcherSettingsLimits.MIN_CURSOR_SCALE..
+                                        TaskSwitcherSettingsLimits.MAX_CURSOR_SCALE,
+                                    steps = 19,
+                                    enabled = onTaskSwitcherCursorScaleChange != null &&
+                                        taskSwitcherCursorEnabled,
+                                    label = taskSwitcherCursorScaleLabel(taskSwitcherCursorScale),
+                                    formatLabel = ::taskSwitcherCursorScaleLabel,
+                                    commitOnFinish = true,
+                                    onValueChange = { value ->
+                                        onTaskSwitcherCursorScaleChange?.invoke(
+                                            TaskSwitcherSettingsLimits.coerceCursorScale(value),
+                                        )
+                                    },
+                                )
+                            },
+                        )
                     }
                     entry.type == GestureActionType.PAGE_SCROLL -> {
                         add(
@@ -1389,6 +1501,15 @@ fun ActionDetailScreen(
             )
         }
     }
+        if (taskSwitcherPreviewVisible && entry.type == GestureActionType.TASK_SWITCHER) {
+            TaskSwitcherPositionPreview(
+                panelWidthDp = taskWidth,
+                offsetXDp = taskSwitcherPreviewOffsetX,
+                offsetYDp = taskSwitcherPreviewOffsetY,
+                onDismiss = { taskSwitcherPreviewVisible = false },
+            )
+        }
+    }
 
 }
 
@@ -1463,6 +1584,18 @@ private fun RemindChip(
 
 private fun idleAlphaPercentLabel(alpha: Float): String =
     "${(alpha.coerceIn(0f, 1f) * 100f).roundToInt()}%"
+
+private fun taskSwitcherOffsetDpLabel(value: Float): String {
+    val dp = TaskSwitcherSettingsLimits.coerceOffsetDp(value.roundToInt())
+    return if (dp > 0) "+$dp dp" else "$dp dp"
+}
+
+private fun taskSwitcherCursorScaleLabel(value: Float): String =
+    String.format(
+        Locale.US,
+        "%.1fx",
+        TaskSwitcherSettingsLimits.coerceCursorScale(value),
+    )
 
 @get:StringRes
 private val ActionSpecialMark.hintRes: Int

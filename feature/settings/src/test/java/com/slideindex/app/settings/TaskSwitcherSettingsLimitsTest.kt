@@ -1,0 +1,24 @@
+package com.slideindex.app.settings
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class TaskSwitcherSettingsLimitsTest {
+
+    @Test
+    fun coerceOffsetDp_keepsValuesWithinMinus100To100() {
+        assertEquals(-100, TaskSwitcherSettingsLimits.coerceOffsetDp(-500))
+        assertEquals(0, TaskSwitcherSettingsLimits.coerceOffsetDp(0))
+        assertEquals(42, TaskSwitcherSettingsLimits.coerceOffsetDp(42))
+        assertEquals(100, TaskSwitcherSettingsLimits.coerceOffsetDp(500))
+    }
+
+    @Test
+    fun coerceCursorScale_clampsAndRoundsToOneDecimal() {
+        assertEquals(1f, TaskSwitcherSettingsLimits.coerceCursorScale(0.2f), 0.0001f)
+        assertEquals(3f, TaskSwitcherSettingsLimits.coerceCursorScale(5f), 0.0001f)
+        assertEquals(2.3f, TaskSwitcherSettingsLimits.coerceCursorScale(2.34f), 0.0001f)
+        assertEquals(2.4f, TaskSwitcherSettingsLimits.coerceCursorScale(2.36f), 0.0001f)
+        assertEquals(2f, TaskSwitcherSettingsLimits.coerceCursorScale(2f), 0.0001f)
+    }
+}

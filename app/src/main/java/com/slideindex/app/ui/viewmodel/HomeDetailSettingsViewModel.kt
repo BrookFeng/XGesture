@@ -158,6 +158,22 @@ class HomeDetailSettingsViewModel @Inject constructor(
         settingsRepository.setTaskSwitcherCloseMode(mode)
     }
 
+    fun setTaskSwitcherOffsetXDp(value: Int) = launchSettingsWrite {
+        settingsRepository.setTaskSwitcherOffsetXDp(value)
+    }
+
+    fun setTaskSwitcherOffsetYDp(value: Int) = launchSettingsWrite {
+        settingsRepository.setTaskSwitcherOffsetYDp(value)
+    }
+
+    fun setTaskSwitcherCursorEnabled(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setTaskSwitcherCursorEnabled(enabled)
+    }
+
+    fun setTaskSwitcherCursorScale(scale: Float) = launchSettingsWrite {
+        settingsRepository.setTaskSwitcherCursorScale(scale)
+    }
+
     fun setPreviousAppMode(mode: PreviousAppMode) = launchSettingsWrite {
         settingsRepository.setPreviousAppMode(mode)
     }

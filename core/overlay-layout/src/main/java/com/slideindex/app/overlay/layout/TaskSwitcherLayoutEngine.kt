@@ -33,6 +33,12 @@ object TaskSwitcherLayoutEngine {
          * 让面板出现在手指高度，而不是被拉回触钮条的纵向范围。
          */
         clampAnchorToTrigger: Boolean = true,
+        /**
+         * 「固定水平 / 垂直位置」偏移（px）：在按触发锚点算出的默认位置上叠加，
+         * 正数向右 / 向下；仍会被夹在屏幕边距内，避免面板跑出屏幕。默认 0 时与原行为一致。
+         */
+        offsetXPx: Float = 0f,
+        offsetYPx: Float = 0f,
     ): Pair<TaskSwitcherPanelLayout, Float> {
         val rowHeight = host.dp(42f)
         val footerHeight = host.dp(36f)
@@ -96,17 +102,19 @@ object TaskSwitcherLayoutEngine {
         }
         val maxLeft = (viewWidth - panelWidth - horizontalMargin).coerceAtLeast(horizontalMargin)
         val left = if (viewWidth > 0f) {
-            preferredLeft.coerceSafe(horizontalMargin, maxLeft)
+            (preferredLeft + offsetXPx).coerceSafe(horizontalMargin, maxLeft)
         } else {
-            preferredLeft
+            preferredLeft + offsetXPx
         }
-        val top = if (host.side() == PanelSide.TOP) {
-            (trigger.bottom + gap).coerceSafe(host.dp(16f), (host.viewHeight() - panelHeight - host.dp(16f)).coerceAtLeast(host.dp(16f)))
+        val baseTop = if (host.side() == PanelSide.TOP) {
+            trigger.bottom + gap
         } else {
             anchorY - min(rowHeight, visibleListHeight.coerceAtLeast(rowHeight)) / 2f
-        }.let { value ->
-            value.coerceSafe(host.dp(16f), (host.viewHeight() - panelHeight - host.dp(16f)).coerceAtLeast(host.dp(16f)))
         }
+        val top = (baseTop + offsetYPx).coerceSafe(
+            host.dp(16f),
+            (host.viewHeight() - panelHeight - host.dp(16f)).coerceAtLeast(host.dp(16f)),
+        )
         val panelRect = RectF(left, top, left + panelWidth, top + panelHeight)
         val listRect = RectF(panelRect.left, panelRect.top, panelRect.right, panelRect.top + visibleListHeight)
         val closeAllRect = RectF(

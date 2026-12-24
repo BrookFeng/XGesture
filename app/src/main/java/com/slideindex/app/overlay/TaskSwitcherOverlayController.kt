@@ -115,6 +115,15 @@ internal class TaskSwitcherOverlayController(
     internal var taskSwitcherLoading = false
     internal var taskSwitcherPrivilegedAccess = false
 
+    // 触控光标（设置项「触控光标」）：按下时在面板内出现圆形光标，手指滑动按放大比例移动。
+    internal var taskSwitcherCursorVisible = false
+    private var taskSwitcherCursorPanelX = 0f
+    private var taskSwitcherCursorPanelY = 0f
+    private var taskSwitcherCursorDownFingerX = 0f
+    private var taskSwitcherCursorDownFingerY = 0f
+    private var taskSwitcherCursorDownPanelX = 0f
+    private var taskSwitcherCursorDownPanelY = 0f
+
     // 性能打点：打开 → 数据就绪 → 首帧带行。只在 logcat 里看，不参与业务逻辑。
     private var loadStartedAtMs = 0L
     private var dataReadyAtMs = 0L
@@ -194,6 +203,7 @@ internal class TaskSwitcherOverlayController(
 
     internal fun computeTaskSwitcherLayout(): TaskSwitcherPanelLayout {
         val rowEntries = recentApps.map { TaskSwitcherRowEntry(it.app.packageName, it.taskId) }
+        val settings = host.settings()
         val (layout, offset) = TaskSwitcherLayoutEngine.compute(
             host = host,
             rows = rowEntries,
@@ -202,6 +212,9 @@ internal class TaskSwitcherOverlayController(
             anchorLocalX = taskSwitcherAnchorLocalX(),
             // 外部触发（全局触控 / 角轮盘 / 悬浮球）：面板跟触发高度走，不拉回触钮条。
             clampAnchorToTrigger = !taskSwitcherExternalAnchor,
+            // 「固定水平 / 垂直位置」：在默认锚点位置基础上叠加的 dp 偏移。
+            offsetXPx = host.dp(settings.taskSwitcherOffsetXDp.toFloat()),
+            offsetYPx = host.dp(settings.taskSwitcherOffsetYDp.toFloat()),
         )
         taskSwitcherScrollOffset = offset
         return layout
@@ -210,6 +223,69 @@ internal class TaskSwitcherOverlayController(
     internal fun invalidateTaskSwitcherPanel() {
         if (host.gestureSession().panelMode() == OverlayPanelMode.TASK_SWITCHER) {
             host.invalidate()
+        }
+    }
+
+    /**
+     * 根据本次触摸事件更新触控光标，返回给命中测试用的 raw local 坐标。
+     * 光标内部保存在面板坐标系（已减进场动画偏移）；这里换回 raw 坐标，
+     * 因为 pickResolver 等会再调用一次 panelEnterAdjustedX。
+     */
+    internal fun handleTaskSwitcherCursorTouch(
+        event: MotionEvent,
+        localX: Float,
+        localY: Float,
+        layout: TaskSwitcherPanelLayout
+    ): TaskSwitcherPointer {
+        val panel = layout.panelRect
+        val adjustedTouchX = host.panelEnterAdjustedX(localX, panel)
+        val enterOffsetX = localX - adjustedTouchX
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                if (!panel.contains(adjustedTouchX, localY)) {
+                    taskSwitcherCursorVisible = false
+                    return TaskSwitcherPointer(localX, localY)
+                }
+                val startX = adjustedTouchX.coerceIn(panel.left, panel.right)
+                val startY = localY.coerceIn(panel.top, panel.bottom)
+                taskSwitcherCursorDownFingerX = localX
+                taskSwitcherCursorDownFingerY = localY
+                taskSwitcherCursorDownPanelX = startX
+                taskSwitcherCursorDownPanelY = startY
+                taskSwitcherCursorPanelX = startX
+                taskSwitcherCursorPanelY = startY
+                taskSwitcherCursorVisible = true
+                return TaskSwitcherPointer(localX, localY)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (!taskSwitcherCursorVisible) {
+                    return TaskSwitcherPointer(localX, localY)
+                }
+                val point = resolveTaskSwitcherCursorPoint(
+                    anchorX = taskSwitcherCursorDownPanelX,
+                    anchorY = taskSwitcherCursorDownPanelY,
+                    fingerDeltaX = localX - taskSwitcherCursorDownFingerX,
+                    fingerDeltaY = localY - taskSwitcherCursorDownFingerY,
+                    scale = host.settings().taskSwitcherCursorScale,
+                    panelRect = panel,
+                )
+                taskSwitcherCursorPanelX = point.x
+                taskSwitcherCursorPanelY = point.y
+                return TaskSwitcherPointer(point.x + enterOffsetX, point.y)
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                val active = taskSwitcherCursorVisible
+                val pointerX = if (active) taskSwitcherCursorPanelX + enterOffsetX else localX
+                val pointerY = if (active) taskSwitcherCursorPanelY else localY
+                taskSwitcherCursorVisible = false
+                return TaskSwitcherPointer(pointerX, pointerY)
+            }
+            else -> {
+                if (!taskSwitcherCursorVisible) {
+                    return TaskSwitcherPointer(localX, localY)
+                }
+                return TaskSwitcherPointer(taskSwitcherCursorPanelX + enterOffsetX, taskSwitcherCursorPanelY)
+            }
         }
     }
 
@@ -320,6 +396,7 @@ internal class TaskSwitcherOverlayController(
         dismissTaskSwitcherContextMenu(immediate = true)
         touchHandler.cancelTaskSwitcherCloseLongPress()
         touchHandler.cancelTaskSwitcherRowLongPress()
+        resetTaskSwitcherCursor()
         host.setPanelPresentationFocus(false)
     }
 
@@ -336,7 +413,10 @@ internal class TaskSwitcherOverlayController(
         contextMenuActive = taskSwitcherContextMenuActive(),
         contextMenu = taskSwitcherContextMenu,
         menuHighlight = taskSwitcherMenuHighlight,
-        menuEnterProgress = taskSwitcherMenuEnterProgress
+        menuEnterProgress = taskSwitcherMenuEnterProgress,
+        cursorVisible = taskSwitcherCursorVisible && host.settings().taskSwitcherCursorEnabled,
+        cursorX = taskSwitcherCursorPanelX,
+        cursorY = taskSwitcherCursorPanelY,
     )
 
     private fun resolveTaskSwitcherAnchorLocalY(): Float {
@@ -386,6 +466,16 @@ internal class TaskSwitcherOverlayController(
         taskSwitcherContextMenu = null
         taskSwitcherMenuDismissing = false
         taskSwitcherMenuEnterProgress = 1f
+    }
+
+    private fun resetTaskSwitcherCursor() {
+        taskSwitcherCursorVisible = false
+        taskSwitcherCursorPanelX = 0f
+        taskSwitcherCursorPanelY = 0f
+        taskSwitcherCursorDownFingerX = 0f
+        taskSwitcherCursorDownFingerY = 0f
+        taskSwitcherCursorDownPanelX = 0f
+        taskSwitcherCursorDownPanelY = 0f
     }
 
     private fun cancelTaskSwitcherMenuAnimation() {

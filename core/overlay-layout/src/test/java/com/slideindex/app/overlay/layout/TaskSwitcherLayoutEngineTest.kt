@@ -339,6 +339,61 @@ class TaskSwitcherLayoutEngineTest {
         assertEquals(1056f - host.dp(10f) - free.panelRect.width(), free.panelRect.left, 0.01f)
     }
 
+    /** 「固定水平 / 垂直位置」：偏移叠加在默认位置上，且仍被夹在屏幕边距内。 */
+    @Test
+    fun compute_appliesOffsetAndClampsToMargins() {
+        val host = fakeHost(side = LEFT, trigger = RectF(0f, 400f, 24f, 800f))
+        val rows = listOf(
+            TaskSwitcherRowEntry("com.example.a", 1),
+            TaskSwitcherRowEntry("com.example.b", 2),
+        )
+        val (base, _) = TaskSwitcherLayoutEngine.compute(
+            host = host,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 600f,
+        )
+        val (shifted, _) = TaskSwitcherLayoutEngine.compute(
+            host = host,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 600f,
+            offsetXPx = 50f,
+            offsetYPx = -40f,
+        )
+        assertEquals(base.panelRect.left + 50f, shifted.panelRect.left, 0.01f)
+        assertEquals(base.panelRect.top - 40f, shifted.panelRect.top, 0.01f)
+
+        val (rightClamped, _) = TaskSwitcherLayoutEngine.compute(
+            host = host,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 600f,
+            offsetXPx = 10_000f,
+        )
+        assertEquals(1080f - 16f, rightClamped.panelRect.right, 0.01f)
+
+        val (bottomClamped, _) = TaskSwitcherLayoutEngine.compute(
+            host = host,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 600f,
+            offsetYPx = 10_000f,
+        )
+        assertEquals(1920f - 16f, bottomClamped.panelRect.bottom, 0.01f)
+
+        val (leftTopClamped, _) = TaskSwitcherLayoutEngine.compute(
+            host = host,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 600f,
+            offsetXPx = -10_000f,
+            offsetYPx = -10_000f,
+        )
+        assertEquals(16f, leftTopClamped.panelRect.left, 0.01f)
+        assertEquals(16f, leftTopClamped.panelRect.top, 0.01f)
+    }
+
     private fun fakeHost(
         side: PanelSide,
         viewWidth: Int = 1080,
