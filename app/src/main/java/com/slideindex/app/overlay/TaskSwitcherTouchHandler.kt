@@ -22,9 +22,10 @@ internal class TaskSwitcherTouchHandler(
     fun handleTouch(event: MotionEvent, localX: Float, localY: Float): Boolean {
         if (ctrl.taskSwitcherExiting) return true
         val continuousPick = host.gestureSession().taskSwitcherContinuousPickActive()
+        val cursorEnabled = host.settings().taskSwitcherCursorEnabled
         val layout = ctrl.taskSwitcherLayout ?: ctrl.computeTaskSwitcherLayout().also { ctrl.taskSwitcherLayout = it }
         // 「触控光标」开启时：用放大后的虚拟光标坐标做命中测试与高亮，手指坐标只用于触发区跟随。
-        val pointer = if (host.settings().taskSwitcherCursorEnabled) {
+        val pointer = if (cursorEnabled) {
             ctrl.handleTaskSwitcherCursorTouch(event, localX, localY, layout)
         } else {
             TaskSwitcherPointer(localX, localY)
@@ -126,18 +127,26 @@ internal class TaskSwitcherTouchHandler(
                     ctrl.taskSwitcherClosePressDownTime = 0L
                     ctrl.taskSwitcherCloseLongPressTriggered = false
                 }
-                if (host.settings().taskSwitcherCursorEnabled) {
-                    // 触控光标开启：列表不随手指拖动滚动，只在光标移到可见列表上/下边缘时按光标位置滚动。
+                if (cursorEnabled) {
+                    // 触控光标开启：列表不随手指拖动滚动，只在光标移到可见列表上/下边缘时按光标位置滚动；
+                    // 选中高亮跟随光标位置，松手时选中光标下的目标（立即触发等非持续触发模式也生效）。
                     if (scrollHandler.applyEdgeAutoScroll(layout, pointerY)) {
+                        scrollHandler.markGestureScrolledIfNeeded()
                         longPressHandler.cancelRowLongPress()
                         longPressHandler.cancelCloseLongPress()
                         ctrl.taskSwitcherRowPressIndex = -1
                         ctrl.taskSwitcherClosePressIndex = -1
-                        clearTaskSwitcherPickHighlights()
-                        scrollHandler.markGestureScrolledIfNeeded()
-                        host.invalidate()
-                        return true
                     }
+                    val current = ctrl.taskSwitcherLayout
+                        ?: ctrl.computeTaskSwitcherLayout().also { ctrl.taskSwitcherLayout = it }
+                    val pick = pickResolver.resolve(current, pointerX, pointerY)
+                    pickResolver.apply(pick, haptic = true)
+                    if (!pickResolver.isDownPickHeld(pointerX, pointerY, current)) {
+                        longPressHandler.cancelRowLongPress()
+                        longPressHandler.cancelCloseLongPress()
+                    }
+                    host.invalidate()
+                    return true
                 } else if (scrollHandler.handleScrollMove(touchX, pointerY)) {
                     return true
                 }
@@ -167,7 +176,7 @@ internal class TaskSwitcherTouchHandler(
                     return true
                 }
                 scrollHandler.finishScrollDrag(event)
-                if (!continuousPick &&
+                if (!continuousPick && !cursorEnabled &&
                     (ctrl.taskSwitcherGestureScrolled || scrollHandler.isFlinging)
                 ) {
                     resetTaskSwitcherTouchHighlights()
@@ -187,6 +196,18 @@ internal class TaskSwitcherTouchHandler(
                         resetTaskSwitcherTouchHighlights()
                         return true
                     }
+                } else if (cursorEnabled) {
+                    val current = ctrl.taskSwitcherLayout
+                        ?: ctrl.computeTaskSwitcherLayout().also { ctrl.taskSwitcherLayout = it }
+                    val pick = pickResolver.resolve(current, pointerX, pointerY)
+                    pickResolver.apply(pick, haptic = false)
+                    if (pickResolver.continuousPickTargetIndex(pick) < 0 && !pick.closeAll) {
+                        resetTaskSwitcherTouchHighlights()
+                        return true
+                    }
+                    performTaskSwitcherUpAction(current, event)
+                    resetTaskSwitcherTouchHighlights()
+                    return true
                 } else if (!pickResolver.isDownPickHeld(pointerX, pointerY, layout)) {
                     resetTaskSwitcherTouchHighlights()
                     return true

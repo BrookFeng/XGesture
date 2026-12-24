@@ -261,11 +261,11 @@ internal class TaskSwitcherOverlayController(
             MotionEvent.ACTION_MOVE -> {
                 if (!taskSwitcherCursorVisible) {
                     // 持续触发：面板是在手指还按着时弹出来的，没有「面板内 DOWN」，
-                    // 到第一次 MOVE 时用当前位置建档，光标才会出现并随滑动移动。
+                    // 到第一次 MOVE 时建档：光标出现在「触发手势时手指的位置」，之后随滑动按放大比例移动。
                     if (!continuousPick) {
                         return TaskSwitcherPointer(localX, localY)
                     }
-                    val start = clampTaskSwitcherCursorPoint(adjustedTouchX, localY, panel)
+                    val start = taskSwitcherTriggerCursorPoint(panel)
                     taskSwitcherCursorDownFingerX = localX
                     taskSwitcherCursorDownFingerY = localY
                     taskSwitcherCursorDownPanelX = start.x
@@ -466,6 +466,14 @@ internal class TaskSwitcherOverlayController(
 
     private fun taskSwitcherAnchorLocalX(): Float =
         taskSwitcherFrozenAnchorLocalX ?: resolveTaskSwitcherAnchorLocalX()
+
+    /** 触发手势时手指所在位置（面板坐标，已夹进面板），用于光标首次出现。 */
+    private fun taskSwitcherTriggerCursorPoint(panel: RectF): TaskSwitcherCursorPoint {
+        val loc = host.viewLocationOnScreen()
+        val rawX = taskSwitcherAnchorRawX ?: host.pathRecognizer().gestureStartRawX()
+        val rawY = taskSwitcherAnchorRawY ?: host.pathRecognizer().gestureStartRawY()
+        return resolveTaskSwitcherCursorTriggerPoint(rawX, rawY, loc[0], loc[1], panel)
+    }
 
     private fun clearTaskSwitcherMenuRowHighlight() {
         if (host.gestureSession().taskSwitcherContinuousPickActive()) return

@@ -106,4 +106,29 @@ class TaskSwitcherCursorTest {
         assertEquals(panel.left, outside.x, 0.01f)
         assertEquals(panel.bottom, outside.y, 0.01f)
     }
+
+    @Test
+    fun triggerPoint_mapsRawFingerPositionToLocalAndClampsIntoPanel() {
+        // 视图在屏幕上的偏移 (0, 100)：raw (260, 460) → local (260, 360)，落在面板内。
+        val inside = resolveTaskSwitcherCursorTriggerPoint(
+            rawX = 260f,
+            rawY = 460f,
+            viewLocationX = 0f,
+            viewLocationY = 100f,
+            panelRect = panel,
+        )
+        assertEquals(260f, inside.x, 0.01f)
+        assertEquals(360f, inside.y, 0.01f)
+
+        // 触发点在屏幕左缘（面板左侧外）：夹到面板左边，纵向保持手指高度。
+        val edge = resolveTaskSwitcherCursorTriggerPoint(
+            rawX = 10f,
+            rawY = 500f,
+            viewLocationX = 0f,
+            viewLocationY = 100f,
+            panelRect = panel,
+        )
+        assertEquals(panel.left, edge.x, 0.01f)
+        assertEquals(400f, edge.y, 0.01f)
+    }
 }

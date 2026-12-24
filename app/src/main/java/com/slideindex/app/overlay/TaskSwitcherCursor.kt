@@ -53,3 +53,16 @@ internal fun clampTaskSwitcherCursorPoint(
     val cy = if (panelRect.top <= panelRect.bottom) y.coerceIn(panelRect.top, panelRect.bottom) else panelRect.centerY()
     return TaskSwitcherCursorPoint(cx, cy)
 }
+
+/**
+ * 触发手势时手指所在位置（raw 屏幕坐标）换算成视图本地坐标，并夹进面板矩形，
+ * 作为触控光标的初始出现位置（不用面板进场动画偏移换算，避免动画期间被甩到面板另一侧）。
+ */
+internal fun resolveTaskSwitcherCursorTriggerPoint(
+    rawX: Float,
+    rawY: Float,
+    viewLocationX: Float,
+    viewLocationY: Float,
+    panelRect: RectF
+): TaskSwitcherCursorPoint =
+    clampTaskSwitcherCursorPoint(rawX - viewLocationX, rawY - viewLocationY, panelRect)
