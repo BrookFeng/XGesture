@@ -51,6 +51,20 @@ internal fun classifyTaskSwitcherCursorOutside(
     }
 }
 
+/** 初始光标位于面板外时不立即开始边缘计时，待首次进入面板内才启用（避免呼出瞬间被误收起 / 误隐藏）。 */
+internal fun isTaskSwitcherCursorArmedAtStart(
+    x: Float,
+    y: Float,
+    panelRect: RectF,
+    side: PanelSide
+): Boolean = classifyTaskSwitcherCursorOutside(x, y, panelRect, side) == TaskSwitcherCursorOutsideZone.NONE
+
+/** 光标进入面板内后启用边缘计时；一旦启用，本次光标会话内保持启用。 */
+internal fun advanceTaskSwitcherCursorArmed(
+    armed: Boolean,
+    zone: TaskSwitcherCursorOutsideZone
+): Boolean = armed || zone == TaskSwitcherCursorOutsideZone.NONE
+
 /**
  * 触控光标位置：
  * - [x] / [y] 是面板坐标系（已抵消进场动画的横向位移）的圆心；

@@ -2,6 +2,8 @@ package com.slideindex.app.overlay
 
 import android.graphics.RectF
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -190,5 +192,42 @@ class TaskSwitcherCursorTest {
         )
         assertEquals(panel.left - 20f, edge.x, 0.01f)
         assertEquals(400f, edge.y, 0.01f)
+    }
+    @Test
+    fun armedAtStart_falseWhenCursorStartsOutsidePanel_untilItEntersPanel() {
+        // 从左侧手势栏呼出：初始光标落在面板左边缘外的收起面板区，先不计时。
+        val leftTrigger = panel.left - 5f
+        assertFalse(
+            isTaskSwitcherCursorArmedAtStart(leftTrigger, 300f, panel, PanelSide.LEFT),
+        )
+        // 光标首次进入面板内后启用。
+        assertTrue(
+            advanceTaskSwitcherCursorArmed(
+                armed = false,
+                zone = TaskSwitcherCursorOutsideZone.NONE,
+            ),
+        )
+        // 启用后再滑回触发侧外缘，保持启用并开始计时。
+        assertTrue(
+            advanceTaskSwitcherCursorArmed(
+                armed = true,
+                zone = TaskSwitcherCursorOutsideZone.CLOSE_PANEL,
+            ),
+        )
+        // 未启用前即使位于边缘区也不启用。
+        assertFalse(
+            advanceTaskSwitcherCursorArmed(
+                armed = false,
+                zone = TaskSwitcherCursorOutsideZone.CLOSE_PANEL,
+            ),
+        )
+        // 初始落在其他外侧（隐藏光标区）同样先不计时。
+        assertFalse(
+            isTaskSwitcherCursorArmedAtStart(panel.right + 5f, 300f, panel, PanelSide.LEFT),
+        )
+        // 初始就在面板内（如立即触发后点按面板）：立即启用。
+        assertTrue(
+            isTaskSwitcherCursorArmedAtStart(250f, 300f, panel, PanelSide.LEFT),
+        )
     }
 }

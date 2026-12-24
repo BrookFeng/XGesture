@@ -127,6 +127,8 @@ internal class TaskSwitcherOverlayController(
     private var taskSwitcherCursorDownPanelY = 0f
     private var taskSwitcherCursorOutsideZone = TaskSwitcherCursorOutsideZone.NONE
     private var taskSwitcherCursorOutsideTimer: Runnable? = null
+    /** 初始光标落在面板外时先不计时，等光标进入过面板内才启用边缘超时。 */
+    private var taskSwitcherCursorArmed = false
 
     // 性能打点：打开 → 数据就绪 → 首帧带行。只在 logcat 里看，不参与业务逻辑。
     private var loadStartedAtMs = 0L
@@ -262,6 +264,7 @@ internal class TaskSwitcherOverlayController(
                 taskSwitcherCursorPanelX = startX
                 taskSwitcherCursorPanelY = startY
                 taskSwitcherCursorVisible = true
+                taskSwitcherCursorArmed = true
                 return TaskSwitcherPointer(localX, localY)
             }
             MotionEvent.ACTION_MOVE -> {
@@ -282,8 +285,14 @@ internal class TaskSwitcherOverlayController(
                     taskSwitcherCursorPanelX = start.x
                     taskSwitcherCursorPanelY = start.y
                     taskSwitcherCursorVisible = true
-                    // 建档这一帧不启动超时计时：避免从手势栏呼出时初始光标就在边缘条里、
-                    // 手指还没开始滑就触发倒计时。
+                    // 初始位置落在面板外（如从手势栏呼出时手指在边缘条里）先不启用边缘计时，
+                    // 等光标进入过面板内才启用，避免面板刚呼出就被误收起 / 误隐藏。
+                    taskSwitcherCursorArmed = isTaskSwitcherCursorArmedAtStart(
+                        start.x,
+                        start.y,
+                        panel,
+                        host.side(),
+                    )
                     return TaskSwitcherPointer(start.x + enterOffsetX, start.y)
                 }
                 val point = resolveTaskSwitcherCursorPoint(
@@ -519,6 +528,7 @@ internal class TaskSwitcherOverlayController(
         taskSwitcherCursorDownFingerY = 0f
         taskSwitcherCursorDownPanelX = 0f
         taskSwitcherCursorDownPanelY = 0f
+        taskSwitcherCursorArmed = false
     }
 
     /**
@@ -527,6 +537,8 @@ internal class TaskSwitcherOverlayController(
      */
     private fun updateTaskSwitcherCursorOutside(point: TaskSwitcherCursorPoint, panel: RectF) {
         val zone = classifyTaskSwitcherCursorOutside(point.x, point.y, panel, host.side())
+        taskSwitcherCursorArmed = advanceTaskSwitcherCursorArmed(taskSwitcherCursorArmed, zone)
+        if (!taskSwitcherCursorArmed) return
         if (zone == taskSwitcherCursorOutsideZone) return
         cancelTaskSwitcherCursorOutsideTimer()
         if (zone == TaskSwitcherCursorOutsideZone.NONE) return
