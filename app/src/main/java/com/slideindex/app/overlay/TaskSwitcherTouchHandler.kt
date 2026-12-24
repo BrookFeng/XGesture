@@ -126,7 +126,21 @@ internal class TaskSwitcherTouchHandler(
                     ctrl.taskSwitcherClosePressDownTime = 0L
                     ctrl.taskSwitcherCloseLongPressTriggered = false
                 }
-                if (scrollHandler.handleScrollMove(touchX, pointerY)) return true
+                if (host.settings().taskSwitcherCursorEnabled) {
+                    // 触控光标开启：列表不随手指拖动滚动，只在光标移到可见列表上/下边缘时按光标位置滚动。
+                    if (scrollHandler.applyEdgeAutoScroll(layout, pointerY)) {
+                        longPressHandler.cancelRowLongPress()
+                        longPressHandler.cancelCloseLongPress()
+                        ctrl.taskSwitcherRowPressIndex = -1
+                        ctrl.taskSwitcherClosePressIndex = -1
+                        clearTaskSwitcherPickHighlights()
+                        scrollHandler.markGestureScrolledIfNeeded()
+                        host.invalidate()
+                        return true
+                    }
+                } else if (scrollHandler.handleScrollMove(touchX, pointerY)) {
+                    return true
+                }
                 if (ctrl.taskSwitcherScrollDragging) return true
                 val current = ctrl.taskSwitcherLayout ?: layout
                 if (!pickResolver.isDownPickHeld(pointerX, pointerY, current)) {

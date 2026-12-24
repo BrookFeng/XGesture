@@ -96,4 +96,14 @@ class TaskSwitcherCursorTest {
         assertEquals(tiny.centerX(), point.x, 0.01f)
         assertEquals(tiny.centerY(), point.y, 0.01f)
     }
+    @Test
+    fun clampPoint_keepsPointInsidePanel() {
+        val inside = clampTaskSwitcherCursorPoint(200f, 300f, panel)
+        assertEquals(200f, inside.x, 0.01f)
+        assertEquals(300f, inside.y, 0.01f)
+
+        val outside = clampTaskSwitcherCursorPoint(-50f, 900f, panel)
+        assertEquals(panel.left, outside.x, 0.01f)
+        assertEquals(panel.bottom, outside.y, 0.01f)
+    }
 }

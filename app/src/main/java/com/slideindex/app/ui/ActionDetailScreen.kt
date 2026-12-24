@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -227,10 +226,6 @@ fun ActionDetailScreen(
         mutableStateOf(InputMethodActionPrefs.readCycleExcluded(context))
     }
     val taskWidth = taskSwitcherWidthDp ?: 226
-    // 位置设置页内预览：拖滑条时浮在页面上层，实时显示面板偏移；点面板外空白收起。
-    var taskSwitcherPreviewVisible by remember { mutableStateOf(false) }
-    var taskSwitcherPreviewOffsetX by remember { mutableIntStateOf(taskSwitcherOffsetXDp) }
-    var taskSwitcherPreviewOffsetY by remember { mutableIntStateOf(taskSwitcherOffsetYDp) }
 
     val keyCode = keyCodeText.toIntOrNull()
     val builtAction: GestureAction? = when (entry.testKind) {
@@ -312,11 +307,10 @@ fun ActionDetailScreen(
         emptyList()
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        SettingsLazyScreenScaffold(
-            title = label,
-            onBack = onBack,
-        ) {
+    SettingsLazyScreenScaffold(
+        title = label,
+        onBack = onBack,
+    ) {
         settingsLazySmallTitle(
             key = "action-detail-basic",
             title = infoTitle,
@@ -948,21 +942,10 @@ fun ActionDetailScreen(
                                     label = taskSwitcherOffsetDpLabel(taskSwitcherOffsetXDp.toFloat()),
                                     formatLabel = ::taskSwitcherOffsetDpLabel,
                                     commitOnFinish = true,
-                                    triggersLayoutPreview = true,
-                                    onLayoutPreviewStart = {
-                                        taskSwitcherPreviewOffsetX = taskSwitcherOffsetXDp
-                                        taskSwitcherPreviewOffsetY = taskSwitcherOffsetYDp
-                                        taskSwitcherPreviewVisible = true
-                                    },
-                                    onLayoutPreviewValueChange = { value ->
-                                        taskSwitcherPreviewOffsetX = TaskSwitcherSettingsLimits
-                                            .coerceOffsetDp(value.roundToInt())
-                                    },
                                     onValueChange = { value ->
-                                        val offset = TaskSwitcherSettingsLimits
-                                            .coerceOffsetDp(value.roundToInt())
-                                        taskSwitcherPreviewOffsetX = offset
-                                        onTaskSwitcherOffsetXDpChange?.invoke(offset)
+                                        onTaskSwitcherOffsetXDpChange?.invoke(
+                                            TaskSwitcherSettingsLimits.coerceOffsetDp(value.roundToInt()),
+                                        )
                                     },
                                 )
                             },
@@ -980,21 +963,10 @@ fun ActionDetailScreen(
                                     label = taskSwitcherOffsetDpLabel(taskSwitcherOffsetYDp.toFloat()),
                                     formatLabel = ::taskSwitcherOffsetDpLabel,
                                     commitOnFinish = true,
-                                    triggersLayoutPreview = true,
-                                    onLayoutPreviewStart = {
-                                        taskSwitcherPreviewOffsetX = taskSwitcherOffsetXDp
-                                        taskSwitcherPreviewOffsetY = taskSwitcherOffsetYDp
-                                        taskSwitcherPreviewVisible = true
-                                    },
-                                    onLayoutPreviewValueChange = { value ->
-                                        taskSwitcherPreviewOffsetY = TaskSwitcherSettingsLimits
-                                            .coerceOffsetDp(value.roundToInt())
-                                    },
                                     onValueChange = { value ->
-                                        val offset = TaskSwitcherSettingsLimits
-                                            .coerceOffsetDp(value.roundToInt())
-                                        taskSwitcherPreviewOffsetY = offset
-                                        onTaskSwitcherOffsetYDpChange?.invoke(offset)
+                                        onTaskSwitcherOffsetYDpChange?.invoke(
+                                            TaskSwitcherSettingsLimits.coerceOffsetDp(value.roundToInt()),
+                                        )
                                     },
                                 )
                             },
@@ -1498,15 +1470,6 @@ fun ActionDetailScreen(
                         )
                     }
                 },
-            )
-        }
-    }
-        if (taskSwitcherPreviewVisible && entry.type == GestureActionType.TASK_SWITCHER) {
-            TaskSwitcherPositionPreview(
-                panelWidthDp = taskWidth,
-                offsetXDp = taskSwitcherPreviewOffsetX,
-                offsetYDp = taskSwitcherPreviewOffsetY,
-                onDismiss = { taskSwitcherPreviewVisible = false },
             )
         }
     }

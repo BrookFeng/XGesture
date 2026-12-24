@@ -394,6 +394,57 @@ class TaskSwitcherLayoutEngineTest {
         assertEquals(16f, leftTopClamped.panelRect.top, 0.01f)
     }
 
+    /**
+     * 默认位置本身被夹到屏幕边距（底边触发 + 较高面板）时，偏移仍要从「可见默认位置」生效，
+     * 不能被未夹的锚点溢出吃掉（表现为滑条怎么调面板都不动）。
+     */
+    @Test
+    fun compute_offsetMovesFromClampedDefaultPosition() {
+        val host = fakeHost(
+            side = PanelSide.BOTTOM,
+            trigger = RectF(0f, 1880f, 1080f, 1920f),
+        )
+        val rows = (1..6).map { TaskSwitcherRowEntry("com.example.$it", it) }
+        val rowHeight = host.dp(42f)
+        val panelHeight = 6 * rowHeight + host.dp(36f)
+        val expectedDefaultTop = 1920f - panelHeight - host.dp(16f)
+        val expectedDefaultLeft = 1080f - 226f - host.dp(16f)
+
+        val (base, _) = TaskSwitcherLayoutEngine.compute(
+            host = host,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 1900f,
+            anchorLocalX = 1060f,
+        )
+        assertEquals(expectedDefaultTop, base.panelRect.top, 0.01f)
+        assertEquals(expectedDefaultLeft, base.panelRect.left, 0.01f)
+
+        val (shiftedUp, _) = TaskSwitcherLayoutEngine.compute(
+            host = host,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 1900f,
+            anchorLocalX = 1060f,
+            offsetXPx = -50f,
+            offsetYPx = -50f,
+        )
+        assertEquals(expectedDefaultTop - 50f, shiftedUp.panelRect.top, 0.01f)
+        assertEquals(expectedDefaultLeft - 50f, shiftedUp.panelRect.left, 0.01f)
+
+        val (shiftedDownOut, _) = TaskSwitcherLayoutEngine.compute(
+            host = host,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 1900f,
+            anchorLocalX = 1060f,
+            offsetXPx = 50f,
+            offsetYPx = 50f,
+        )
+        assertEquals(expectedDefaultTop, shiftedDownOut.panelRect.top, 0.01f)
+        assertEquals(expectedDefaultLeft, shiftedDownOut.panelRect.left, 0.01f)
+    }
+
     private fun fakeHost(
         side: PanelSide,
         viewWidth: Int = 1080,

@@ -42,3 +42,14 @@ internal fun resolveTaskSwitcherCursorPoint(
     val y = if (minY <= maxY) rawY.coerceIn(minY, maxY) else panelRect.centerY()
     return TaskSwitcherCursorPoint(x, y)
 }
+
+/** 把任意坐标夹进面板矩形，作为光标位置（区间塌缩时取中心）。 */
+internal fun clampTaskSwitcherCursorPoint(
+    x: Float,
+    y: Float,
+    panelRect: RectF
+): TaskSwitcherCursorPoint {
+    val cx = if (panelRect.left <= panelRect.right) x.coerceIn(panelRect.left, panelRect.right) else panelRect.centerX()
+    val cy = if (panelRect.top <= panelRect.bottom) y.coerceIn(panelRect.top, panelRect.bottom) else panelRect.centerY()
+    return TaskSwitcherCursorPoint(cx, cy)
+}
