@@ -112,7 +112,7 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
         run: |
-          if [ "${{ github.event_name }}" = "push" ] && [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+          if [ "${{ github.event_name }}" != "pull_request" ] && [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
             mkdir -p app/keystore
             echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > app/keystore/release.jks
 
@@ -126,7 +126,7 @@ jobs:
             echo "SIGN_RELEASE=true" >> "$GITHUB_ENV"
             ./gradlew ${{ matrix.task }} --build-cache
           else
-            if [ "${{ github.event_name }}" = "push" ]; then
+            if [ "${{ github.event_name }}" != "pull_request" ]; then
               echo "Release signing secrets not configured; building debug variant."
             fi
             echo "SIGN_RELEASE=false" >> "$GITHUB_ENV"
