@@ -16,10 +16,11 @@ class TaskSwitcherSettingsLimitsTest {
     @Test
     fun coerceCursorScale_clampsAndRoundsToOneDecimal() {
         assertEquals(1f, TaskSwitcherSettingsLimits.coerceCursorScale(0.2f), 0.0001f)
-        assertEquals(3f, TaskSwitcherSettingsLimits.coerceCursorScale(5f), 0.0001f)
+        assertEquals(5f, TaskSwitcherSettingsLimits.coerceCursorScale(9f), 0.0001f)
         assertEquals(2.3f, TaskSwitcherSettingsLimits.coerceCursorScale(2.34f), 0.0001f)
         assertEquals(2.4f, TaskSwitcherSettingsLimits.coerceCursorScale(2.36f), 0.0001f)
         assertEquals(2f, TaskSwitcherSettingsLimits.coerceCursorScale(2f), 0.0001f)
+        assertEquals(4.7f, TaskSwitcherSettingsLimits.coerceCursorScale(4.7f), 0.0001f)
     }
 
     @Test

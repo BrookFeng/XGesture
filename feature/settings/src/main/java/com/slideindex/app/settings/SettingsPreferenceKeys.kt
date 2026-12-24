@@ -95,7 +95,7 @@ internal object SettingsPreferenceKeys {
     /** 任务切换器面板相对默认位置的固定水平 / 垂直偏移（dp，-100..100）。 */
     val TASK_SWITCHER_OFFSET_X_DP = intPreferencesKey("task_switcher_offset_x_dp")
     val TASK_SWITCHER_OFFSET_Y_DP = intPreferencesKey("task_switcher_offset_y_dp")
-    /** 任务切换器触控光标：是否显示虚拟光标 + 光标放大比例（1.0–3.0）。 */
+    /** 任务切换器触控光标：是否显示虚拟光标 + 光标放大比例（1.0–5.0）。 */
     val TASK_SWITCHER_CURSOR_ENABLED = booleanPreferencesKey("task_switcher_cursor_enabled")
     val TASK_SWITCHER_CURSOR_SCALE = floatPreferencesKey("task_switcher_cursor_scale")
     /** 光标持续处在收起侧（面板左/右边缘外）多久后收起面板（秒，0–1.5）。 */

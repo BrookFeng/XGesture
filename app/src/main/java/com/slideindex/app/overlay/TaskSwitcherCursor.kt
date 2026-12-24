@@ -6,7 +6,7 @@ import android.graphics.RectF
 internal const val TASK_SWITCHER_CURSOR_RADIUS_DP = 14f
 
 /** 光标圆心最多可超出面板各边的距离（dp）。 */
-internal const val TASK_SWITCHER_CURSOR_OUTSIDE_LIMIT_DP = 15f
+internal const val TASK_SWITCHER_CURSOR_OUTSIDE_LIMIT_DP = 20f
 
 /** 光标圆心相对面板的位置：面板内、收起面板区（靠触发侧）、隐藏光标区（其余外侧）。 */
 internal enum class TaskSwitcherCursorOutsideZone {
@@ -54,9 +54,9 @@ internal fun classifyTaskSwitcherCursorOutside(
 /**
  * 触控光标位置：
  * - [x] / [y] 是面板坐标系（已抵消进场动画的横向位移）的圆心；
- * - 位移从按下时的锚点算起，手指移动多少就乘上 [scale]（1.0–3.0），
+ * - 位移从按下时的锚点算起，手指移动多少就乘上 [scale]（1.0–5.0），
  *   因而短距离滑动可跨越多行；
- * - 圆心最多可超出面板各边 15dp，手指滑得更远也不会丢，但始终停在允许范围内。
+ * - 圆心最多可超出面板各边 20dp，手指滑得更远也不会丢，但始终停在允许范围内。
  */
 internal data class TaskSwitcherCursorPoint(
     val x: Float,
@@ -107,7 +107,7 @@ internal fun clampTaskSwitcherCursorPoint(
 }
 
 /**
- * 触发手势时手指所在位置（raw 屏幕坐标）换算成视图本地坐标，并夹进面板外扩 15dp 的范围，
+ * 触发手势时手指所在位置（raw 屏幕坐标）换算成视图本地坐标，并夹进面板外扩 20dp 的范围，
  * 作为触控光标的初始出现位置（不用面板进场动画偏移换算，避免动画期间被甩到面板另一侧）。
  */
 internal fun resolveTaskSwitcherCursorTriggerPoint(

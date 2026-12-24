@@ -479,7 +479,7 @@ class EdgeSettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.TASK_SWITCHER_CURSOR_ENABLED] = enabled
     }
 
-    /** 触控光标放大比例（1.0–3.0，步长 0.1）。 */
+    /** 触控光标放大比例（1.0–5.0，步长 0.1）。 */
     suspend fun setTaskSwitcherCursorScale(scale: Float) = editor.edit {
         it[SettingsPreferenceKeys.TASK_SWITCHER_CURSOR_SCALE] =
             TaskSwitcherSettingsLimits.coerceCursorScale(scale)

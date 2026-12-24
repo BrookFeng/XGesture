@@ -42,7 +42,7 @@ class TaskSwitcherCursorTest {
     }
 
     @Test
-    fun resolve_clampsCursorUpTo15DpOutsidePanel() {
+    fun resolve_clampsCursorUpTo20DpOutsidePanel() {
         val rightBottom = resolveTaskSwitcherCursorPoint(
             anchorX = 200f,
             anchorY = 300f,
@@ -51,8 +51,8 @@ class TaskSwitcherCursorTest {
             scale = 3f,
             panelRect = panel,
         )
-        assertEquals(panel.right + 15f, rightBottom.x, 0.01f)
-        assertEquals(panel.bottom + 15f, rightBottom.y, 0.01f)
+        assertEquals(panel.right + 20f, rightBottom.x, 0.01f)
+        assertEquals(panel.bottom + 20f, rightBottom.y, 0.01f)
 
         val leftTop = resolveTaskSwitcherCursorPoint(
             anchorX = 200f,
@@ -62,8 +62,8 @@ class TaskSwitcherCursorTest {
             scale = 3f,
             panelRect = panel,
         )
-        assertEquals(panel.left - 15f, leftTop.x, 0.01f)
-        assertEquals(panel.top - 15f, leftTop.y, 0.01f)
+        assertEquals(panel.left - 20f, leftTop.x, 0.01f)
+        assertEquals(panel.top - 20f, leftTop.y, 0.01f)
     }
 
     @Test
@@ -100,14 +100,14 @@ class TaskSwitcherCursorTest {
     }
 
     @Test
-    fun clampPoint_allowsUpTo15DpOutsidePanel() {
+    fun clampPoint_allowsUpTo20DpOutsidePanel() {
         val inside = clampTaskSwitcherCursorPoint(200f, 300f, panel)
         assertEquals(200f, inside.x, 0.01f)
         assertEquals(300f, inside.y, 0.01f)
 
         val outside = clampTaskSwitcherCursorPoint(-50f, 900f, panel)
-        assertEquals(panel.left - 15f, outside.x, 0.01f)
-        assertEquals(panel.bottom + 15f, outside.y, 0.01f)
+        assertEquals(panel.left - 20f, outside.x, 0.01f)
+        assertEquals(panel.bottom + 20f, outside.y, 0.01f)
     }
 
     @Test
@@ -180,7 +180,7 @@ class TaskSwitcherCursorTest {
         assertEquals(260f, inside.x, 0.01f)
         assertEquals(360f, inside.y, 0.01f)
 
-        // 触发点在屏幕左缘（面板左侧外）：夹到面板左边外 15dp，纵向保持手指高度。
+        // 触发点在屏幕左缘（面板左侧外）：夹到面板左边外 20dp，纵向保持手指高度。
         val edge = resolveTaskSwitcherCursorTriggerPoint(
             rawX = 10f,
             rawY = 500f,
@@ -188,7 +188,7 @@ class TaskSwitcherCursorTest {
             viewLocationY = 100f,
             panelRect = panel,
         )
-        assertEquals(panel.left - 15f, edge.x, 0.01f)
+        assertEquals(panel.left - 20f, edge.x, 0.01f)
         assertEquals(400f, edge.y, 0.01f)
     }
 }

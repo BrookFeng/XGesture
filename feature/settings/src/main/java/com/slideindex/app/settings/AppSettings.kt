@@ -41,7 +41,7 @@ data class AppSettings(
     val taskSwitcherOffsetYDp: Int = TaskSwitcherSettingsLimits.DEFAULT_OFFSET_DP,
     /** 任务切换器触控光标：开启后显示虚拟光标，滑动按放大比例移动。 */
     val taskSwitcherCursorEnabled: Boolean = false,
-    /** 触控光标放大比例（1.0–3.0）。 */
+    /** 触控光标放大比例（1.0–5.0）。 */
     val taskSwitcherCursorScale: Float = TaskSwitcherSettingsLimits.DEFAULT_CURSOR_SCALE,
     /** 光标持续处在收起侧（面板左/右边缘外）多久后收起面板（秒，0–1.5）。 */
     val taskSwitcherCursorDismissSec: Float = TaskSwitcherSettingsLimits.DEFAULT_CURSOR_TIMEOUT_SEC,

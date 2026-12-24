@@ -993,7 +993,7 @@ fun ActionDetailScreen(
                                     value = taskSwitcherCursorScale,
                                     valueRange = TaskSwitcherSettingsLimits.MIN_CURSOR_SCALE..
                                         TaskSwitcherSettingsLimits.MAX_CURSOR_SCALE,
-                                    steps = 19,
+                                    steps = 40,
                                     enabled = onTaskSwitcherCursorScaleChange != null &&
                                         taskSwitcherCursorEnabled,
                                     label = taskSwitcherCursorScaleLabel(taskSwitcherCursorScale),

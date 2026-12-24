@@ -9,7 +9,7 @@ object TaskSwitcherSettingsLimits {
     const val DEFAULT_OFFSET_DP = 0
 
     const val MIN_CURSOR_SCALE = 1f
-    const val MAX_CURSOR_SCALE = 3f
+    const val MAX_CURSOR_SCALE = 5f
     const val DEFAULT_CURSOR_SCALE = 2f
 
     const val MIN_CURSOR_TIMEOUT_SEC = 0f
@@ -19,7 +19,7 @@ object TaskSwitcherSettingsLimits {
     /** 水平 / 垂直偏移（dp）：0 为默认位置，正数向右 / 向下。 */
     fun coerceOffsetDp(value: Int): Int = value.coerceIn(MIN_OFFSET_DP, MAX_OFFSET_DP)
 
-    /** 光标放大比例：1.0–3.0，保留 1 位小数（步长 0.1）。 */
+    /** 光标放大比例：1.0–5.0，保留 1 位小数（步长 0.1）。 */
     fun coerceCursorScale(value: Float): Float {
         val clamped = value.coerceIn(MIN_CURSOR_SCALE, MAX_CURSOR_SCALE)
         return (clamped * 10f).roundToInt() / 10f
