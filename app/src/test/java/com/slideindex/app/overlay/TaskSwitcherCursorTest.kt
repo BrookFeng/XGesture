@@ -42,7 +42,7 @@ class TaskSwitcherCursorTest {
     }
 
     @Test
-    fun resolve_clampsCursorInsidePanel() {
+    fun resolve_clampsCursorUpTo15DpOutsidePanel() {
         val rightBottom = resolveTaskSwitcherCursorPoint(
             anchorX = 200f,
             anchorY = 300f,
@@ -51,8 +51,8 @@ class TaskSwitcherCursorTest {
             scale = 3f,
             panelRect = panel,
         )
-        assertEquals(panel.right, rightBottom.x, 0.01f)
-        assertEquals(panel.bottom, rightBottom.y, 0.01f)
+        assertEquals(panel.right + 15f, rightBottom.x, 0.01f)
+        assertEquals(panel.bottom + 15f, rightBottom.y, 0.01f)
 
         val leftTop = resolveTaskSwitcherCursorPoint(
             anchorX = 200f,
@@ -62,8 +62,8 @@ class TaskSwitcherCursorTest {
             scale = 3f,
             panelRect = panel,
         )
-        assertEquals(panel.left, leftTop.x, 0.01f)
-        assertEquals(panel.top, leftTop.y, 0.01f)
+        assertEquals(panel.left - 15f, leftTop.x, 0.01f)
+        assertEquals(panel.top - 15f, leftTop.y, 0.01f)
     }
 
     @Test
@@ -76,6 +76,7 @@ class TaskSwitcherCursorTest {
             scale = 2f,
             panelRect = panel,
             inset = 14f,
+            outsideAllowance = 0f,
         )
         assertEquals(panel.right - 14f, point.x, 0.01f)
         assertEquals(panel.bottom - 14f, point.y, 0.01f)
@@ -92,19 +93,78 @@ class TaskSwitcherCursorTest {
             scale = 2f,
             panelRect = tiny,
             inset = 14f,
+            outsideAllowance = 0f,
         )
         assertEquals(tiny.centerX(), point.x, 0.01f)
         assertEquals(tiny.centerY(), point.y, 0.01f)
     }
+
     @Test
-    fun clampPoint_keepsPointInsidePanel() {
+    fun clampPoint_allowsUpTo15DpOutsidePanel() {
         val inside = clampTaskSwitcherCursorPoint(200f, 300f, panel)
         assertEquals(200f, inside.x, 0.01f)
         assertEquals(300f, inside.y, 0.01f)
 
         val outside = clampTaskSwitcherCursorPoint(-50f, 900f, panel)
-        assertEquals(panel.left, outside.x, 0.01f)
-        assertEquals(panel.bottom, outside.y, 0.01f)
+        assertEquals(panel.left - 15f, outside.x, 0.01f)
+        assertEquals(panel.bottom + 15f, outside.y, 0.01f)
+    }
+
+    @Test
+    fun classifyOutside_leftPanel_closeOnLeftHideOnOtherSides() {
+        assertEquals(
+            TaskSwitcherCursorOutsideZone.NONE,
+            classifyTaskSwitcherCursorOutside(200f, 300f, panel, PanelSide.LEFT),
+        )
+        assertEquals(
+            TaskSwitcherCursorOutsideZone.CLOSE_PANEL,
+            classifyTaskSwitcherCursorOutside(panel.left - 5f, 300f, panel, PanelSide.LEFT),
+        )
+        assertEquals(
+            TaskSwitcherCursorOutsideZone.HIDE_CURSOR,
+            classifyTaskSwitcherCursorOutside(panel.right + 5f, 300f, panel, PanelSide.LEFT),
+        )
+        assertEquals(
+            TaskSwitcherCursorOutsideZone.HIDE_CURSOR,
+            classifyTaskSwitcherCursorOutside(200f, panel.top - 5f, panel, PanelSide.LEFT),
+        )
+        assertEquals(
+            TaskSwitcherCursorOutsideZone.HIDE_CURSOR,
+            classifyTaskSwitcherCursorOutside(200f, panel.bottom + 5f, panel, PanelSide.LEFT),
+        )
+        // 角落优先归入收起面板区。
+        assertEquals(
+            TaskSwitcherCursorOutsideZone.CLOSE_PANEL,
+            classifyTaskSwitcherCursorOutside(panel.left - 5f, panel.bottom + 5f, panel, PanelSide.LEFT),
+        )
+    }
+
+    @Test
+    fun classifyOutside_rightPanel_isMirrored() {
+        assertEquals(
+            TaskSwitcherCursorOutsideZone.CLOSE_PANEL,
+            classifyTaskSwitcherCursorOutside(panel.right + 5f, 300f, panel, PanelSide.RIGHT),
+        )
+        assertEquals(
+            TaskSwitcherCursorOutsideZone.CLOSE_PANEL,
+            classifyTaskSwitcherCursorOutside(panel.right + 5f, panel.top - 5f, panel, PanelSide.RIGHT),
+        )
+        assertEquals(
+            TaskSwitcherCursorOutsideZone.HIDE_CURSOR,
+            classifyTaskSwitcherCursorOutside(panel.left - 5f, 300f, panel, PanelSide.RIGHT),
+        )
+        assertEquals(
+            TaskSwitcherCursorOutsideZone.HIDE_CURSOR,
+            classifyTaskSwitcherCursorOutside(200f, panel.top - 5f, panel, PanelSide.RIGHT),
+        )
+        assertEquals(
+            TaskSwitcherCursorOutsideZone.HIDE_CURSOR,
+            classifyTaskSwitcherCursorOutside(200f, panel.bottom + 5f, panel, PanelSide.RIGHT),
+        )
+        assertEquals(
+            TaskSwitcherCursorOutsideZone.NONE,
+            classifyTaskSwitcherCursorOutside(200f, 300f, panel, PanelSide.RIGHT),
+        )
     }
 
     @Test
@@ -120,7 +180,7 @@ class TaskSwitcherCursorTest {
         assertEquals(260f, inside.x, 0.01f)
         assertEquals(360f, inside.y, 0.01f)
 
-        // 触发点在屏幕左缘（面板左侧外）：夹到面板左边，纵向保持手指高度。
+        // 触发点在屏幕左缘（面板左侧外）：夹到面板左边外 15dp，纵向保持手指高度。
         val edge = resolveTaskSwitcherCursorTriggerPoint(
             rawX = 10f,
             rawY = 500f,
@@ -128,7 +188,7 @@ class TaskSwitcherCursorTest {
             viewLocationY = 100f,
             panelRect = panel,
         )
-        assertEquals(panel.left, edge.x, 0.01f)
+        assertEquals(panel.left - 15f, edge.x, 0.01f)
         assertEquals(400f, edge.y, 0.01f)
     }
 }

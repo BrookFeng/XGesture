@@ -2501,6 +2501,8 @@
     <string name="task_switcher_cursor_title">Touch cursor</string>
     <string name="task_switcher_cursor_desc">When enabled, a virtual cursor appears in the switcher. Sliding your finger moves the cursor at a magnified ratio, so a short swipe lets you precisely select options farther away.</string>
     <string name="task_switcher_cursor_scale_title">Cursor magnification</string>
+    <string name="task_switcher_cursor_dismiss_title">Dismiss panel when cursor stays on panel side</string>
+    <string name="task_switcher_cursor_cancel_title">Cancel cursor after staying outside panel</string>
     <string name="task_switcher_close_mode_desc">Action when tapping the "X" button on task cards</string>
     <string name="task_switcher_close_mode_dismiss_recents">Dismiss recents card</string>
     <string name="task_switcher_close_mode_force_stop">Force stop only</string>

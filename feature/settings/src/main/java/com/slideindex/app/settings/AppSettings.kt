@@ -43,6 +43,10 @@ data class AppSettings(
     val taskSwitcherCursorEnabled: Boolean = false,
     /** 触控光标放大比例（1.0–3.0）。 */
     val taskSwitcherCursorScale: Float = TaskSwitcherSettingsLimits.DEFAULT_CURSOR_SCALE,
+    /** 光标持续处在收起侧（面板左/右边缘外）多久后收起面板（秒，0–1.5）。 */
+    val taskSwitcherCursorDismissSec: Float = TaskSwitcherSettingsLimits.DEFAULT_CURSOR_TIMEOUT_SEC,
+    /** 光标持续处在其余面板外侧多久后隐藏光标（秒，0–1.5）。 */
+    val taskSwitcherCursorCancelSec: Float = TaskSwitcherSettingsLimits.DEFAULT_CURSOR_TIMEOUT_SEC,
     /** 「上一个应用程序」动作的切换方式，见 [PreviousAppMode]。 */
     val previousAppMode: PreviousAppMode = PreviousAppMode.AUTO,
     /**

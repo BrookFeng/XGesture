@@ -485,6 +485,18 @@ class EdgeSettingsMutator @Inject constructor(
             TaskSwitcherSettingsLimits.coerceCursorScale(scale)
     }
 
+    /** 光标处在收起侧多久后收起面板（秒，0–1.5，步长 0.1）。 */
+    suspend fun setTaskSwitcherCursorDismissSec(seconds: Float) = editor.edit {
+        it[SettingsPreferenceKeys.TASK_SWITCHER_CURSOR_DISMISS_SEC] =
+            TaskSwitcherSettingsLimits.coerceCursorTimeoutSec(seconds)
+    }
+
+    /** 光标超出面板其余外侧多久后隐藏光标（秒，0–1.5，步长 0.1）。 */
+    suspend fun setTaskSwitcherCursorCancelSec(seconds: Float) = editor.edit {
+        it[SettingsPreferenceKeys.TASK_SWITCHER_CURSOR_CANCEL_SEC] =
+            TaskSwitcherSettingsLimits.coerceCursorTimeoutSec(seconds)
+    }
+
     /** 「上一个应用程序」动作的切换方式（任务级切换 / 重新打开）。 */
     suspend fun setPreviousAppMode(mode: PreviousAppMode) = editor.edit {
         it[SettingsPreferenceKeys.PREVIOUS_APP_MODE] = mode.id

@@ -5628,6 +5628,8 @@
     <string name="task_switcher_cursor_title">タッチカーソル</string>
     <string name="task_switcher_cursor_desc">有効にすると、スイッチャー内に仮想カーソルが表示されます。指をスライドするとカーソルが拡大比率で移動するため、短いスワイプで遠くの項目も正確に選択できます。</string>
     <string name="task_switcher_cursor_scale_title">カーソルの拡大比率</string>
+    <string name="task_switcher_cursor_dismiss_title">カーソルがパネル側に留まるとパネルを閉じる</string>
+    <string name="task_switcher_cursor_cancel_title">パネル外に留まる時間でカーソルをキャンセル</string>
     <string name="task_switcher_close_mode_desc">タスクカードの「X」ボタンをタップしたときの終了動作</string>
     <string name="task_switcher_close_mode_dismiss_recents">履歴カードを閉じる</string>
     <string name="task_switcher_close_mode_force_stop">強制停止のみ</string>

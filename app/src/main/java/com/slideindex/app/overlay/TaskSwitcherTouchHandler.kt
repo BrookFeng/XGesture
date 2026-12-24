@@ -30,6 +30,19 @@ internal class TaskSwitcherTouchHandler(
         } else {
             TaskSwitcherPointer(localX, localY)
         }
+        if (cursorEnabled && ctrl.taskSwitcherCursorHidden &&
+            event.actionMasked != MotionEvent.ACTION_DOWN
+        ) {
+            // 光标已因超时隐藏（或面板已收起）：本次手势剩余事件全部吞掉，不做任何点击；
+            // 松手时解除标记，面板保留时下一次触摸可重新出现光标。
+            if (event.actionMasked == MotionEvent.ACTION_UP ||
+                event.actionMasked == MotionEvent.ACTION_CANCEL
+            ) {
+                ctrl.onTaskSwitcherCursorSuppressedTouchEnded()
+            }
+            return true
+        }
+        if (cursorEnabled && ctrl.taskSwitcherExiting) return true
         val pointerX = pointer.x
         val pointerY = pointer.y
         ctrl.lastTaskSwitcherTouchX = pointerX
@@ -227,6 +240,22 @@ internal class TaskSwitcherTouchHandler(
         ctrl.taskSwitcherCloseAllHighlight = false
         ctrl.taskSwitcherCloseHapticIndex = -1
         ctrl.taskSwitcherContinuousHapticKey = -1
+    }
+
+    /** 光标超时取消时清掉高亮 / 长按 / 按压 / 滚动状态，保证不会留下待触发项。 */
+    internal fun suppressTaskSwitcherCursorForCurrentGesture() {
+        longPressHandler.clearContinuousLongPressTracking()
+        longPressHandler.cancelRowLongPress()
+        longPressHandler.cancelCloseLongPress()
+        clearTaskSwitcherPickHighlights()
+        ctrl.taskSwitcherClosePressIndex = -1
+        ctrl.taskSwitcherClosePressDownTime = 0L
+        ctrl.taskSwitcherCloseLongPressTriggered = false
+        ctrl.taskSwitcherRowPressIndex = -1
+        ctrl.taskSwitcherRowPressDownTime = 0L
+        ctrl.taskSwitcherRowLongPressTriggered = false
+        ctrl.taskSwitcherScrollDragging = false
+        scrollHandler.cancelScrollMotion()
     }
 
     internal fun cancelTaskSwitcherCloseLongPress() = longPressHandler.cancelCloseLongPress()

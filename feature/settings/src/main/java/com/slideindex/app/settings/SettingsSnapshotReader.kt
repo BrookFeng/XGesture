@@ -285,6 +285,14 @@ internal object SettingsSnapshotReader {
                 prefs[SettingsPreferenceKeys.TASK_SWITCHER_CURSOR_SCALE]
                     ?: TaskSwitcherSettingsLimits.DEFAULT_CURSOR_SCALE,
             ),
+            taskSwitcherCursorDismissSec = TaskSwitcherSettingsLimits.coerceCursorTimeoutSec(
+                prefs[SettingsPreferenceKeys.TASK_SWITCHER_CURSOR_DISMISS_SEC]
+                    ?: TaskSwitcherSettingsLimits.DEFAULT_CURSOR_TIMEOUT_SEC,
+            ),
+            taskSwitcherCursorCancelSec = TaskSwitcherSettingsLimits.coerceCursorTimeoutSec(
+                prefs[SettingsPreferenceKeys.TASK_SWITCHER_CURSOR_CANCEL_SEC]
+                    ?: TaskSwitcherSettingsLimits.DEFAULT_CURSOR_TIMEOUT_SEC,
+            ),
             previousAppMode = prefs[SettingsPreferenceKeys.PREVIOUS_APP_MODE]
                 ?.let { PreviousAppMode.fromId(it) } ?: PreviousAppMode.AUTO,
             screenshotTrimStatusBar = prefs[SettingsPreferenceKeys.SCREENSHOT_TRIM_STATUS_BAR] ?: false,

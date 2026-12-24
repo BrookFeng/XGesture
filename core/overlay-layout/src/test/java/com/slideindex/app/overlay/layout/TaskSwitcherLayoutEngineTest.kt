@@ -394,6 +394,60 @@ class TaskSwitcherLayoutEngineTest {
         assertEquals(16f, leftTopClamped.panelRect.top, 0.01f)
     }
 
+    /** 右侧呼出的面板与左侧镜像：同一正的水平偏移在右侧应向左（向屏幕内）移动。 */
+    @Test
+    fun compute_rightSideMirrorsHorizontalOffset() {
+        val rows = listOf(
+            TaskSwitcherRowEntry("com.example.a", 1),
+            TaskSwitcherRowEntry("com.example.b", 2),
+        )
+        val leftHost = fakeHost(side = LEFT, trigger = RectF(0f, 400f, 24f, 800f))
+        val rightHost = fakeHost(side = RIGHT, trigger = RectF(1056f, 400f, 1080f, 800f))
+
+        val (leftBase, _) = TaskSwitcherLayoutEngine.compute(
+            host = leftHost,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 600f,
+        )
+        val (rightBase, _) = TaskSwitcherLayoutEngine.compute(
+            host = rightHost,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 600f,
+        )
+        assertEquals(1080f - leftBase.panelRect.left, rightBase.panelRect.right, 0.01f)
+        assertEquals(1080f - leftBase.panelRect.right, rightBase.panelRect.left, 0.01f)
+
+        val (leftShift, _) = TaskSwitcherLayoutEngine.compute(
+            host = leftHost,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 600f,
+            offsetXPx = 50f,
+        )
+        val (rightShift, _) = TaskSwitcherLayoutEngine.compute(
+            host = rightHost,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 600f,
+            offsetXPx = 50f,
+        )
+        assertEquals(leftBase.panelRect.left + 50f, leftShift.panelRect.left, 0.01f)
+        assertEquals(rightBase.panelRect.left - 50f, rightShift.panelRect.left, 0.01f)
+        // 左右两侧同一偏移量应互为镜像。
+        assertEquals(1080f - leftShift.panelRect.right, rightShift.panelRect.left, 0.01f)
+
+        val (rightOut, _) = TaskSwitcherLayoutEngine.compute(
+            host = rightHost,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 600f,
+            offsetXPx = -50f,
+        )
+        assertEquals(1080f - 16f, rightOut.panelRect.right, 0.01f)
+    }
+
     /**
      * 默认位置本身被夹到屏幕边距（底边触发 + 较高面板）时，偏移仍要从「可见默认位置」生效，
      * 不能被未夹的锚点溢出吃掉（表现为滑条怎么调面板都不动）。

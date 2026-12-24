@@ -205,7 +205,9 @@ class SettingsModuleRegistryTest {
         // 880 = 876 + 4：任务切换器位置与触控光标 4 个键
         //        （`task_switcher_offset_x_dp` / `_offset_y_dp` / `_cursor_enabled` / `_cursor_scale`，
         //        无匹配前缀，落 GENERAL）。
-        const val EXPECTED_TOTAL_KEYS = 880
+        // 882 = 880 + 2：触控光标超时 2 个键
+        //        （`task_switcher_cursor_dismiss_sec` / `_cursor_cancel_sec`，同样落 GENERAL）。
+        const val EXPECTED_TOTAL_KEYS = 882
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
@@ -228,7 +230,7 @@ class SettingsModuleRegistryTest {
             SettingsModule.SHELL to 1,
             SettingsModule.ACTIVITY_SHORTCUTS to 3,
             SettingsModule.THEME_UI to 23,
-            SettingsModule.GENERAL to 84,
+            SettingsModule.GENERAL to 86,
         )
     }
 }

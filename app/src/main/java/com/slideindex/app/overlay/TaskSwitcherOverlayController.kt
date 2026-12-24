@@ -117,12 +117,16 @@ internal class TaskSwitcherOverlayController(
 
     // 触控光标（设置项「触控光标」）：按下时在面板内出现圆形光标，手指滑动按放大比例移动。
     internal var taskSwitcherCursorVisible = false
+    /** 本次手势内光标已因超时被隐藏 / 面板已收起：忽略剩余移动与松手，避免误点击。 */
+    internal var taskSwitcherCursorHidden = false
     private var taskSwitcherCursorPanelX = 0f
     private var taskSwitcherCursorPanelY = 0f
     private var taskSwitcherCursorDownFingerX = 0f
     private var taskSwitcherCursorDownFingerY = 0f
     private var taskSwitcherCursorDownPanelX = 0f
     private var taskSwitcherCursorDownPanelY = 0f
+    private var taskSwitcherCursorOutsideZone = TaskSwitcherCursorOutsideZone.NONE
+    private var taskSwitcherCursorOutsideTimer: Runnable? = null
 
     // 性能打点：打开 → 数据就绪 → 首帧带行。只在 logcat 里看，不参与业务逻辑。
     private var loadStartedAtMs = 0L
@@ -243,6 +247,8 @@ internal class TaskSwitcherOverlayController(
         val continuousPick = host.gestureSession().taskSwitcherContinuousPickActive()
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                cancelTaskSwitcherCursorOutsideTimer()
+                taskSwitcherCursorHidden = false
                 if (!panel.contains(adjustedTouchX, localY)) {
                     taskSwitcherCursorVisible = false
                     return TaskSwitcherPointer(localX, localY)
@@ -259,6 +265,9 @@ internal class TaskSwitcherOverlayController(
                 return TaskSwitcherPointer(localX, localY)
             }
             MotionEvent.ACTION_MOVE -> {
+                if (taskSwitcherCursorHidden) {
+                    return TaskSwitcherPointer(localX, localY)
+                }
                 if (!taskSwitcherCursorVisible) {
                     // 持续触发：面板是在手指还按着时弹出来的，没有「面板内 DOWN」，
                     // 到第一次 MOVE 时建档：光标出现在「触发手势时手指的位置」，之后随滑动按放大比例移动。
@@ -273,6 +282,8 @@ internal class TaskSwitcherOverlayController(
                     taskSwitcherCursorPanelX = start.x
                     taskSwitcherCursorPanelY = start.y
                     taskSwitcherCursorVisible = true
+                    // 建档这一帧不启动超时计时：避免从手势栏呼出时初始光标就在边缘条里、
+                    // 手指还没开始滑就触发倒计时。
                     return TaskSwitcherPointer(start.x + enterOffsetX, start.y)
                 }
                 val point = resolveTaskSwitcherCursorPoint(
@@ -285,9 +296,11 @@ internal class TaskSwitcherOverlayController(
                 )
                 taskSwitcherCursorPanelX = point.x
                 taskSwitcherCursorPanelY = point.y
+                updateTaskSwitcherCursorOutside(point, panel)
                 return TaskSwitcherPointer(point.x + enterOffsetX, point.y)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                cancelTaskSwitcherCursorOutsideTimer()
                 val active = taskSwitcherCursorVisible
                 val pointerX = if (active) taskSwitcherCursorPanelX + enterOffsetX else localX
                 val pointerY = if (active) taskSwitcherCursorPanelY else localY
@@ -497,6 +510,8 @@ internal class TaskSwitcherOverlayController(
     }
 
     private fun resetTaskSwitcherCursor() {
+        cancelTaskSwitcherCursorOutsideTimer()
+        taskSwitcherCursorHidden = false
         taskSwitcherCursorVisible = false
         taskSwitcherCursorPanelX = 0f
         taskSwitcherCursorPanelY = 0f
@@ -504,6 +519,73 @@ internal class TaskSwitcherOverlayController(
         taskSwitcherCursorDownFingerY = 0f
         taskSwitcherCursorDownPanelX = 0f
         taskSwitcherCursorDownPanelY = 0f
+    }
+
+    /**
+     * 光标停留位置进入 / 离开面板外侧区域时维护超时计时：
+     * 同一区域持续停留才计时，换区或回到面板内清零。
+     */
+    private fun updateTaskSwitcherCursorOutside(point: TaskSwitcherCursorPoint, panel: RectF) {
+        val zone = classifyTaskSwitcherCursorOutside(point.x, point.y, panel, host.side())
+        if (zone == taskSwitcherCursorOutsideZone) return
+        cancelTaskSwitcherCursorOutsideTimer()
+        if (zone == TaskSwitcherCursorOutsideZone.NONE) return
+        taskSwitcherCursorOutsideZone = zone
+        val seconds = when (zone) {
+            TaskSwitcherCursorOutsideZone.CLOSE_PANEL ->
+                host.settings().taskSwitcherCursorDismissSec
+            TaskSwitcherCursorOutsideZone.HIDE_CURSOR ->
+                host.settings().taskSwitcherCursorCancelSec
+            TaskSwitcherCursorOutsideZone.NONE -> 0f
+        }
+        val delayMs = (seconds * 1000f).toLong().coerceAtLeast(0L)
+        if (delayMs <= 0L) {
+            handleTaskSwitcherCursorOutsideTimeout(zone)
+            return
+        }
+        lateinit var runnable: Runnable
+        runnable = Runnable {
+            if (taskSwitcherCursorOutsideTimer === runnable &&
+                taskSwitcherCursorOutsideZone == zone
+            ) {
+                taskSwitcherCursorOutsideTimer = null
+                handleTaskSwitcherCursorOutsideTimeout(zone)
+            }
+        }
+        taskSwitcherCursorOutsideTimer = runnable
+        host.postDelayed(runnable, delayMs)
+    }
+
+    private fun cancelTaskSwitcherCursorOutsideTimer() {
+        taskSwitcherCursorOutsideTimer?.let { host.removeCallbacks(it) }
+        taskSwitcherCursorOutsideTimer = null
+        taskSwitcherCursorOutsideZone = TaskSwitcherCursorOutsideZone.NONE
+    }
+
+    private fun handleTaskSwitcherCursorOutsideTimeout(zone: TaskSwitcherCursorOutsideZone) {
+        if (!taskSwitcherCursorVisible || taskSwitcherCursorHidden) return
+        if (zone != taskSwitcherCursorOutsideZone) return
+        taskSwitcherCursorOutsideTimer = null
+        taskSwitcherCursorOutsideZone = TaskSwitcherCursorOutsideZone.NONE
+        taskSwitcherCursorVisible = false
+        taskSwitcherCursorHidden = true
+        touchHandler.suppressTaskSwitcherCursorForCurrentGesture()
+        when (zone) {
+            TaskSwitcherCursorOutsideZone.CLOSE_PANEL -> {
+                // 收起面板，不做点击：后续 MOVE / UP 被隐藏标记拦截，不触发任何选项。
+                endTaskSwitcherSession()
+            }
+            TaskSwitcherCursorOutsideZone.HIDE_CURSOR -> {
+                // 只隐藏光标，面板留在屏幕上。
+                host.invalidate()
+            }
+            TaskSwitcherCursorOutsideZone.NONE -> Unit
+        }
+    }
+
+    /** 光标隐藏后本次手势松手：解除隐藏标记，下次触摸 / 下一次会话可恢复正常。 */
+    internal fun onTaskSwitcherCursorSuppressedTouchEnded() {
+        taskSwitcherCursorHidden = false
     }
 
     private fun cancelTaskSwitcherMenuAnimation() {

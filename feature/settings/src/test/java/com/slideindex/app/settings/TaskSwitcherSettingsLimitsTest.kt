@@ -21,4 +21,13 @@ class TaskSwitcherSettingsLimitsTest {
         assertEquals(2.4f, TaskSwitcherSettingsLimits.coerceCursorScale(2.36f), 0.0001f)
         assertEquals(2f, TaskSwitcherSettingsLimits.coerceCursorScale(2f), 0.0001f)
     }
+
+    @Test
+    fun coerceCursorTimeoutSec_clampsTo0Through1Point5AndRoundsToOneDecimal() {
+        assertEquals(0f, TaskSwitcherSettingsLimits.coerceCursorTimeoutSec(-1f), 0.0001f)
+        assertEquals(1.5f, TaskSwitcherSettingsLimits.coerceCursorTimeoutSec(3f), 0.0001f)
+        assertEquals(0.5f, TaskSwitcherSettingsLimits.coerceCursorTimeoutSec(0.46f), 0.0001f)
+        assertEquals(0.6f, TaskSwitcherSettingsLimits.coerceCursorTimeoutSec(0.54f), 0.0001f)
+        assertEquals(1.2f, TaskSwitcherSettingsLimits.coerceCursorTimeoutSec(1.2f), 0.0001f)
+    }
 }

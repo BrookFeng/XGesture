@@ -109,6 +109,10 @@ fun ActionDetailScreen(
     onTaskSwitcherCursorEnabledChange: ((Boolean) -> Unit)? = null,
     taskSwitcherCursorScale: Float = TaskSwitcherSettingsLimits.DEFAULT_CURSOR_SCALE,
     onTaskSwitcherCursorScaleChange: ((Float) -> Unit)? = null,
+    taskSwitcherCursorDismissSec: Float = TaskSwitcherSettingsLimits.DEFAULT_CURSOR_TIMEOUT_SEC,
+    onTaskSwitcherCursorDismissSecChange: ((Float) -> Unit)? = null,
+    taskSwitcherCursorCancelSec: Float = TaskSwitcherSettingsLimits.DEFAULT_CURSOR_TIMEOUT_SEC,
+    onTaskSwitcherCursorCancelSecChange: ((Float) -> Unit)? = null,
     previousAppMode: PreviousAppMode? = null,
     onPreviousAppModeChange: ((PreviousAppMode) -> Unit)? = null,
     screenshotTrimStatusBar: Boolean = false,
@@ -1003,6 +1007,48 @@ fun ActionDetailScreen(
                                 )
                             },
                         )
+                        add(
+                            settingsCardScopeItem("task-switcher-cursor-dismiss") {
+                                SettingsSliderRow(
+                                    title = stringResource(R.string.task_switcher_cursor_dismiss_title),
+                                    value = taskSwitcherCursorDismissSec,
+                                    valueRange = TaskSwitcherSettingsLimits.MIN_CURSOR_TIMEOUT_SEC..
+                                        TaskSwitcherSettingsLimits.MAX_CURSOR_TIMEOUT_SEC,
+                                    steps = 14,
+                                    enabled = onTaskSwitcherCursorDismissSecChange != null &&
+                                        taskSwitcherCursorEnabled,
+                                    label = taskSwitcherCursorTimeoutLabel(taskSwitcherCursorDismissSec),
+                                    formatLabel = ::taskSwitcherCursorTimeoutLabel,
+                                    commitOnFinish = true,
+                                    onValueChange = { value ->
+                                        onTaskSwitcherCursorDismissSecChange?.invoke(
+                                            TaskSwitcherSettingsLimits.coerceCursorTimeoutSec(value),
+                                        )
+                                    },
+                                )
+                            },
+                        )
+                        add(
+                            settingsCardScopeItem("task-switcher-cursor-cancel") {
+                                SettingsSliderRow(
+                                    title = stringResource(R.string.task_switcher_cursor_cancel_title),
+                                    value = taskSwitcherCursorCancelSec,
+                                    valueRange = TaskSwitcherSettingsLimits.MIN_CURSOR_TIMEOUT_SEC..
+                                        TaskSwitcherSettingsLimits.MAX_CURSOR_TIMEOUT_SEC,
+                                    steps = 14,
+                                    enabled = onTaskSwitcherCursorCancelSecChange != null &&
+                                        taskSwitcherCursorEnabled,
+                                    label = taskSwitcherCursorTimeoutLabel(taskSwitcherCursorCancelSec),
+                                    formatLabel = ::taskSwitcherCursorTimeoutLabel,
+                                    commitOnFinish = true,
+                                    onValueChange = { value ->
+                                        onTaskSwitcherCursorCancelSecChange?.invoke(
+                                            TaskSwitcherSettingsLimits.coerceCursorTimeoutSec(value),
+                                        )
+                                    },
+                                )
+                            },
+                        )
                     }
                     entry.type == GestureActionType.PAGE_SCROLL -> {
                         add(
@@ -1558,6 +1604,13 @@ private fun taskSwitcherCursorScaleLabel(value: Float): String =
         Locale.US,
         "%.1fx",
         TaskSwitcherSettingsLimits.coerceCursorScale(value),
+    )
+
+private fun taskSwitcherCursorTimeoutLabel(value: Float): String =
+    String.format(
+        Locale.US,
+        "%.1fs",
+        TaskSwitcherSettingsLimits.coerceCursorTimeoutSec(value),
     )
 
 @get:StringRes
