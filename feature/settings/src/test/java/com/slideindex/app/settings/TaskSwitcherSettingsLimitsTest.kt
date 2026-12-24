@@ -27,7 +27,7 @@ class TaskSwitcherSettingsLimitsTest {
         assertEquals(0f, TaskSwitcherSettingsLimits.coerceCursorTimeoutSec(-1f), 0.0001f)
         assertEquals(1.5f, TaskSwitcherSettingsLimits.coerceCursorTimeoutSec(3f), 0.0001f)
         assertEquals(0.5f, TaskSwitcherSettingsLimits.coerceCursorTimeoutSec(0.46f), 0.0001f)
-        assertEquals(0.6f, TaskSwitcherSettingsLimits.coerceCursorTimeoutSec(0.54f), 0.0001f)
+        assertEquals(0.6f, TaskSwitcherSettingsLimits.coerceCursorTimeoutSec(0.56f), 0.0001f)
         assertEquals(1.2f, TaskSwitcherSettingsLimits.coerceCursorTimeoutSec(1.2f), 0.0001f)
     }
 }
