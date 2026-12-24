@@ -472,7 +472,13 @@ internal class TaskSwitcherOverlayController(
         val loc = host.viewLocationOnScreen()
         val rawX = taskSwitcherAnchorRawX ?: host.pathRecognizer().gestureStartRawX()
         val rawY = taskSwitcherAnchorRawY ?: host.pathRecognizer().gestureStartRawY()
-        return resolveTaskSwitcherCursorTriggerPoint(rawX, rawY, loc[0], loc[1], panel)
+        return resolveTaskSwitcherCursorTriggerPoint(
+            rawX,
+            rawY,
+            loc[0].toFloat(),
+            loc[1].toFloat(),
+            panel
+        )
     }
 
     private fun clearTaskSwitcherMenuRowHighlight() {
